@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap};
 
 #[derive(Debug)]
 pub struct Orderbook {
@@ -39,6 +39,8 @@ impl Orderbook {
                     self.asks.insert(price, limit);
                 }
             },
+
+            
         }
     }
 }
@@ -71,8 +73,8 @@ impl Price {
 
 #[derive(Debug)]
 pub struct Limit {
-    price: Price,
-    orders: Vec<Order>,
+     price: Price,
+    pub orders: Vec<Order>,
 }
 
 impl Limit {
@@ -83,9 +85,35 @@ impl Limit {
         }
     }
 
+
+    pub fn total_volume(&self) -> f64 {
+        return self.orders.iter().map(|order| order.size).reduce(|a,b|   a+b).unwrap();
+    }
+
     pub fn add_order(&mut self, order: Order) {
         self.orders.push(order);
     }
+
+    pub fn fill_order(&mut self , market_order :  &mut Order) {
+        for limit_order in self.orders.iter_mut() {
+            match market_order.size >= limit_order.size {
+                true => {
+                    market_order.size -= limit_order.size;
+                    limit_order.size = 0.0;
+                }
+                false => {
+                    limit_order.size -= market_order.size;
+                    market_order.size = 0.0;
+                }
+            }
+
+            if market_order.is_filled() {
+                break;
+            }
+        }
+    }
+
+    
 }
 
 #[derive(Debug)]
@@ -97,5 +125,9 @@ pub struct Order {
 impl Order {
     pub fn new(bid_or_ask: BidOrAsk, size: f64) -> Order {
         Order { size, bid_or_ask }
+    }
+
+    pub fn is_filled(&self) ->  bool {
+        self.size == 0.0
     }
 }
