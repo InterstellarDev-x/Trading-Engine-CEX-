@@ -1,9 +1,9 @@
 use std::{collections::HashMap};
-
+use rust_decimal::prelude::*;
 #[derive(Debug)]
 pub struct Orderbook {
-    asks: HashMap<Price, Limit>,
-    bids: HashMap<Price, Limit>,
+    asks: HashMap<Decimal, Limit>,
+    bids: HashMap<Decimal, Limit>,
 }
 
 impl Orderbook {
@@ -14,8 +14,41 @@ impl Orderbook {
         }
     }
 
-    pub fn add_orders(&mut self, price: f64, order: Order) {
-        let price = Price::new(price);
+
+    pub fn fill_market_order(&mut self , market_order : &mut Order) {
+        let limits = match market_order.bid_or_ask {
+            BidOrAsk::Ask => self.bid_limits(),
+            BidOrAsk::Bid => self.ask_limits()
+        };
+
+        for limit_orders in limits {
+            limit_orders.fill_order(market_order);
+
+            if market_order.is_filled() {
+                break;
+            }
+        }
+    }
+
+    // BID (BUY ORDER) => ASK LIMITS => SORT CHEAPEST PRICE
+    pub fn ask_limits(&mut self)-> Vec<&mut Limit> {
+        let mut limits = self.asks.values_mut().collect::<Vec<&mut Limit>>();
+
+        limits.sort_by(|a, b| a.price.cmp(&b.price));
+        limits
+
+    }
+
+    // ASK (SELL ORDER) => BID ORDER => SORT HIGHEST PRICE
+
+     pub fn bid_limits(&mut self)-> Vec<&mut Limit> {
+        let mut limits = self.bids.values_mut().collect::<Vec<&mut Limit>>();
+        limits.sort_by(|a, b|b.price.cmp(&a.price));
+        limits
+    }
+
+    pub fn add_orders(&mut self, price: Decimal, order: Order) {
+        
 
         match order.bid_or_ask {
             BidOrAsk::Bid => match self.bids.get_mut(&price) {
@@ -51,34 +84,34 @@ pub enum BidOrAsk {
     Ask,
 }
 
-#[derive(Debug, PartialEq, Eq, Hash, Clone, Copy)]
-pub struct Price {
-    integral: u64,
-    fractional: u64,
-    scalar: u64,
-}
+// #[derive(Debug, PartialEq, Eq, Hash, Clone, Copy)]
+// pub struct Price {
+//     integral: u64,
+//     fractional: u64,
+//     scalar: u64,
+// }
 
-impl Price {
-    pub fn new(price: f64) -> Price {
-        let scalar = 100000;
-        let integral = price as u64;
-        let fractional = ((price % 1.0) * scalar as f64) as u64;
-        Price {
-            integral,
-            fractional,
-            scalar,
-        }
-    }
-}
+// impl Price {
+//     pub fn new(price: f64) -> Price {
+//         let scalar = 100000;
+//         let integral = price as u64;
+//         let fractional = ((price % 1.0) * scalar as f64) as u64;
+//         Price {
+//             integral,
+//             fractional,
+//             scalar,
+//         }
+//     }
+// }
 
 #[derive(Debug)]
 pub struct Limit {
-     price: Price,
+     price: Decimal,
     pub orders: Vec<Order>,
 }
 
 impl Limit {
-    pub fn new(price: Price) -> Limit {
+    pub fn new(price: Decimal) -> Limit {
         Limit {
             price: price,
             orders: Vec::new(),
@@ -87,7 +120,7 @@ impl Limit {
 
 
     pub fn total_volume(&self) -> f64 {
-        return self.orders.iter().map(|order| order.size).reduce(|a,b|   a+b).unwrap();
+         self.orders.iter().map(|order| order.size).reduce(|a,b|   a+b).unwrap()
     }
 
     pub fn add_order(&mut self, order: Order) {

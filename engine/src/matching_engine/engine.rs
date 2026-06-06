@@ -1,5 +1,7 @@
 use std::{clone, collections::HashMap};
 
+use rust_decimal::Decimal;
+
 use crate::matching_engine::orderbook::{self, Order, Orderbook};
 
 
@@ -50,7 +52,7 @@ impl MatchingEngine {
         println!("adding new market for {:?}", pair.to_string());
     }
 
-    pub fn place_limit_order(&mut self, pair : TradingPair , price : f64 , order : Order) -> Result<() , String> {
+    pub fn place_limit_order(&mut self, pair : TradingPair , price : Decimal , order : Order) -> Result<() , String> {
         match self.orderbooks.get_mut(&pair) {
             Some(orderbook) => {
                 orderbook.add_orders(price, order);
@@ -69,14 +71,17 @@ impl MatchingEngine {
 pub mod tests {
     
 
-use crate::matching_engine::orderbook::{BidOrAsk, Limit, Price};
+use crate::matching_engine::orderbook::{BidOrAsk, Limit};
 
 use super::*;
+  use rust_decimal::dec;
 
     #[test]
+  
 
     fn limit_order_fill(){
-        let price = Price::new(1000.0);
+        let price = Decimal::new(1000 , 0);
+        let p = dec!(100.00);
         let mut limit = Limit::new(price);
         let buy_order = Order::new(BidOrAsk::Bid, 100.0);
 
@@ -94,7 +99,8 @@ use super::*;
       #[test]
 
     fn total_volumes(){
-        let price = Price::new(1000.0);
+        let price = Decimal::new(1000 , 0);
+
         let mut limit = Limit::new(price);
         let buy_order_a = Order::new(BidOrAsk::Bid, 100.0);
         let buy_order_b = Order::new(BidOrAsk::Bid, 100.0);

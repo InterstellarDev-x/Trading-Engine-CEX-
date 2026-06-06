@@ -1,5 +1,6 @@
 mod matching_engine;
 use crate::matching_engine::{engine::{MatchingEngine, TradingPair}, orderbook::{BidOrAsk, Order, Orderbook}};
+use rust_decimal::dec;
 
 fn main() {
     // let buy_order_from_bob = Order::new(BidOrAsk::Bid, 5.5);
@@ -19,9 +20,11 @@ fn main() {
     engine.add_new_market(new_market.clone());
 
     let buy_order = Order::new(BidOrAsk::Bid, 5.5);
+
     
     
-    engine.place_limit_order(new_market, 3.72, buy_order ).unwrap();
+    
+    engine.place_limit_order(new_market, dec!(3.72), buy_order ).unwrap();
 
 
     print!("{:?}", engine);
